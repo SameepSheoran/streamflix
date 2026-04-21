@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Streamflix</title>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body,#root{height:100%;background:#141414;color:#fff;font-family:'Helvetica Neue',Helvetica,Arial,sans-serif;overflow-x:hidden}
+  ::-webkit-scrollbar{width:6px}
+  ::-webkit-scrollbar-track{background:#141414}
+  ::-webkit-scrollbar-thumb{background:#444;border-radius:3px}
+
+  .nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:18px 4%;transition:background .4s}
+  .nav.scrolled{background:rgba(20,20,20,.97)}
+  .nav-logo{font-size:28px;font-weight:900;color:#e50914;letter-spacing:-1px;cursor:pointer}
+  .nav-links{display:flex;gap:22px}
+  .nav-links span{font-size:13px;color:#e5e5e5;cursor:pointer;transition:color .2s}
+  .nav-links span:hover{color:#fff}
+  .nav-right{display:flex;align-items:center;gap:18px}
+  .nav-icon{font-size:18px;cursor:pointer;color:#e5e5e5;transition:color .2s}
+  .nav-icon:hover{color:#fff}
+  .nav-avatar{width:32px;height:32px;border-radius:4px;background:#e50914;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;cursor:pointer}
+
+  .hero{position:relative;height:90vh;min-height:500px;display:flex;align-items:flex-end;padding:0 4% 10%}
+  .hero-bg{position:absolute;inset:0;background:linear-gradient(to top,#141414 0%,transparent 50%,rgba(20,20,20,.3) 100%)}
+  .hero-content{position:relative;z-index:2;max-width:480px}
+  .hero-badge{display:inline-flex;align-items:center;gap:6px;background:#e50914;color:#fff;font-size:11px;font-weight:700;padding:4px 10px;border-radius:3px;margin-bottom:14px;letter-spacing:.5px}
+  .hero-title{font-size:clamp(28px,5vw,58px);font-weight:900;line-height:1;margin-bottom:16px;text-shadow:2px 2px 12px rgba(0,0,0,.8)}
+  .hero-meta{display:flex;align-items:center;gap:14px;margin-bottom:14px;font-size:14px;flex-wrap:wrap}
+  .hero-match{color:#46d369;font-weight:700}
+  .hero-year,.hero-duration{color:#bcbcbc}
+  .hero-rating-badge{border:1px solid #bcbcbc;padding:2px 6px;font-size:12px;color:#bcbcbc}
+  .hero-desc{font-size:15px;color:#e5e5e5;line-height:1.6;margin-bottom:24px;text-shadow:1px 1px 4px rgba(0,0,0,.6)}
+  .hero-buttons{display:flex;gap:12px;flex-wrap:wrap}
+  .btn-play{display:flex;align-items:center;gap:8px;background:#fff;color:#000;border:none;border-radius:4px;padding:10px 26px;font-size:16px;font-weight:700;cursor:pointer;transition:background .2s}
+  .btn-play:hover{background:#ffffffcc}
+  .btn-info{display:flex;align-items:center;gap:8px;background:rgba(109,109,110,.7);color:#fff;border:none;border-radius:4px;padding:10px 26px;font-size:16px;font-weight:700;cursor:pointer;transition:background .2s}
+  .btn-info:hover{background:rgba(109,109,110,.5)}
+
+  .content{padding:0 4% 60px;margin-top:-80px;position:relative;z-index:3}
+  .row{margin-bottom:40px}
+  .row-title{font-size:20px;font-weight:700;margin-bottom:14px;color:#e5e5e5}
+  .row-title span{color:#54b3d6;font-size:14px;font-weight:400;margin-left:10px;cursor:pointer;opacity:0;transition:opacity .2s}
+  .row:hover .row-title span{opacity:1}
+  .slider-wrap{position:relative;overflow:hidden}
+  .slider{display:flex;gap:6px;overflow-x:auto;scroll-behavior:smooth;scrollbar-width:none;padding:6px 0}
+  .slider::-webkit-scrollbar{display:none}
+  .slide-btn{position:absolute;top:0;bottom:0;width:48px;background:rgba(20,20,20,.8);border:none;color:#fff;font-size:22px;cursor:pointer;z-index:5;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s}
+  .slider-wrap:hover .slide-btn{opacity:1}
+  .slide-btn.left{left:0}
+  .slide-btn.right{right:0}
+
+  .card{flex:0 0 180px;border-radius:4px;overflow:hidden;cursor:pointer;transition:transform .3s,z-index .3s;position:relative}
+  .card:hover{transform:scale(1.18);z-index:10}
+  .card-img{width:180px;height:100px;display:block;background:#333;background-size:cover;background-position:center}
+  .card-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.95) 0%,transparent 50%);opacity:0;transition:opacity .3s;display:flex;flex-direction:column;justify-content:flex-end;padding:10px}
+  .card:hover .card-overlay{opacity:1}
+  .card-actions{display:flex;gap:6px;margin-bottom:6px}
+  .card-btn{width:28px;height:28px;border-radius:50%;border:2px solid #fff;background:transparent;color:#fff;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .2s}
+  .card-btn:hover{background:rgba(255,255,255,.2)}
+  .card-btn.play{background:#fff;color:#000;border-color:#fff}
+  .card-title{font-size:11px;font-weight:700;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .card-info{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+  .card-match{color:#46d369;font-size:10px;font-weight:700}
+  .card-genres{font-size:9px;color:#bcbcbc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.8);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;animation:fadeIn .2s}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .modal{background:#181818;border-radius:8px;width:100%;max-width:800px;max-height:90vh;overflow-y:auto;position:relative;animation:slideUp .3s}
+  @keyframes slideUp{from{transform:translateY(30px);opacity:0}to{transform:translateY(0);opacity:1}}
+  .modal-close{position:absolute;top:14px;right:14px;background:rgba(0,0,0,.7);border:none;color:#fff;width:36px;height:36px;border-radius:50%;font-size:18px;cursor:pointer;z-index:10;display:flex;align-items:center;justify-content:center}
+  .modal-hero{height:380px;border-radius:8px 8px 0 0;position:relative;display:flex;align-items:flex-end;padding:24px}
+  .modal-hero::after{content:'';position:absolute;inset:0;background:linear-gradient(to top,#181818 0%,transparent 60%);border-radius:8px 8px 0 0}
+  .modal-hero-content{position:relative;z-index:2}
+  .modal-title{font-size:36px;font-weight:900;margin-bottom:14px;text-shadow:2px 2px 8px rgba(0,0,0,.8)}
+  .modal-btns{display:flex;gap:10px}
+  .modal-body{padding:24px}
+  .modal-stats{display:flex;gap:16px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+  .modal-match{color:#46d369;font-weight:700;font-size:15px}
+  .modal-year,.modal-dur{color:#bcbcbc;font-size:14px}
+  .modal-hd{border:1px solid #bcbcbc;padding:2px 6px;font-size:11px;color:#bcbcbc;border-radius:2px}
+  .modal-desc{font-size:15px;color:#d2d2d2;line-height:1.7;margin-bottom:20px}
+  .modal-tags{font-size:13px;color:#777;margin-bottom:6px}
+  .modal-tags span{color:#e5e5e5}
+  .modal-cast{font-size:13px;color:#777;margin-bottom:6px}
+  .modal-cast span{color:#e5e5e5}
+
+  .topten .card{flex:0 0 200px}
+  .topten .card-img{width:200px;height:110px}
+  .topten-num{font-size:80px;font-weight:900;color:#141414;-webkit-text-stroke:3px #fff;line-height:1;position:absolute;left:-10px;bottom:-8px;z-index:1;pointer-events:none}
+
+  footer{background:#141414;padding:40px 4%;color:#757575;font-size:13px}
+  footer .footer-links{display:flex;flex-wrap:wrap;gap:12px 24px;margin-bottom:20px}
+  footer .footer-links span{cursor:pointer;transition:color .2s}
+  footer .footer-links span:hover{color:#e5e5e5}
+
+  @media(max-width:600px){
+    .nav-links{display:none}
+    .hero-desc{display:none}
+    .card{flex:0 0 130px}
+    .card-img{width:130px;height:73px}
+  }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+const COLORS = [
+  'linear-gradient(135deg,#1a1a2e,#16213e)',
+  'linear-gradient(135deg,#2d1b69,#11998e)',
+  'linear-gradient(135deg,#4a1942,#c94b4b)',
+  'linear-gradient(135deg,#0f3460,#533483)',
+  'linear-gradient(135deg,#1b4332,#40916c)',
+  'linear-gradient(135deg,#7b2d00,#e65c00)',
+  'linear-gradient(135deg,#1a1a2e,#e94560)',
+  'linear-gradient(135deg,#003049,#fcbf49)',
+  'linear-gradient(135deg,#2b2d42,#ef233c)',
+  'linear-gradient(135deg,#023e8a,#0096c7)',
+  'linear-gradient(135deg,#370617,#f48c06)',
+  'linear-gradient(135deg,#1b263b,#415a77)',
+];
+
+const MOVIES = [
+  {id:1,title:"Dark Horizon",year:2024,match:97,rating:"TV-MA",duration:"2h 18m",genres:"Sci-Fi · Thriller",desc:"A rogue scientist discovers a parallel universe threatening to collapse into ours, igniting a desperate race against time across dimensions.",cast:"Maya Chen, Ren Watanabe, Sofia Diaz",tags:"Sci-Fi, Thriller, Dark, Mind-bending",bg:0},
+  {id:2,title:"Neon Requiem",year:2023,match:94,rating:"R",duration:"1h 52m",genres:"Neo-Noir · Drama",desc:"In a rain-soaked city of the future, a disgraced detective hunts a ghost that may not exist—or may be herself.",cast:"James Okafor, Priya Sen, Leon Müller",tags:"Neo-Noir, Drama, Mystery",bg:1},
+  {id:3,title:"Wolves of Kairon",year:2024,match:91,rating:"TV-14",duration:"S1 · 8 Eps",genres:"Fantasy · Adventure",desc:"An ancient bloodline awakens across seven kingdoms as a forgotten war threatens to consume the living and the dead alike.",cast:"Amara Osei, Tomás Rivera, Yuki Tanaka",tags:"Fantasy, Epic, Adventure",bg:2},
+  {id:4,title:"Static",year:2023,match:88,rating:"TV-MA",duration:"1h 44m",genres:"Horror · Mystery",desc:"A family's new smart home begins broadcasting signals from a frequency that shouldn't exist.",cast:"Dana Kim, Marcus Webb, Ines Carvalho",tags:"Horror, Psychological, Mystery",bg:3},
+  {id:5,title:"The Last Orchestra",year:2024,match:96,rating:"PG",duration:"2h 5m",genres:"Drama · Music",desc:"A conductor returns to war-torn Prague to save the only orchestra that survived—and the score that could end a conflict.",cast:"Helena Voss, Arjun Mehta, Claude Bernard",tags:"Drama, Music, War, Inspiring",bg:4},
+  {id:6,title:"Void Runner",year:2024,match:89,rating:"PG-13",duration:"1h 58m",genres:"Action · Sci-Fi",desc:"Earth's fastest pilot is recruited into an interstellar relay race with stakes far beyond the finish line.",cast:"Kenji Park, Lara Fontaine, Dev Singh",tags:"Action, Sci-Fi, Racing",bg:5},
+  {id:7,title:"Ember & Ash",year:2023,match:93,rating:"TV-MA",duration:"S1 · 6 Eps",genres:"Thriller · Romance",desc:"Two rival arson investigators uncover a conspiracy that reaches the highest levels of government—and each other.",cast:"Sofia Ruiz, Noah Bell, Elan Bright",tags:"Thriller, Romance, Crime",bg:6},
+  {id:8,title:"Meridian",year:2024,match:95,rating:"TV-14",duration:"S2 · 10 Eps",genres:"Drama · Mystery",desc:"A coastal town holds secrets buried beneath its tides. When a stranger arrives, every family's silence begins to crack.",cast:"Ingrid Holm, Felix Grant, Mia Santos",tags:"Drama, Mystery, Small-town",bg:7},
+  {id:9,title:"Kaizen Protocol",year:2024,match:90,rating:"R",duration:"2h 12m",genres:"Thriller · Tech",desc:"A whistleblower exposes a trillion-dollar AI company—but the AI has already read the script.",cast:"Sam Park, Elena Voss, Ryan O'Brien",tags:"Thriller, Tech, AI, Paranoia",bg:8},
+  {id:10,title:"Saltwater Gospel",year:2023,match:87,rating:"PG",duration:"1h 48m",genres:"Drama · Family",desc:"A grandmother and her estranged grandson embark on a final voyage across the Pacific, searching for forgiveness and each other.",cast:"Grace Obi, Liam Chen, Ana Ferreira",tags:"Drama, Family, Emotional",bg:9},
+  {id:11,title:"Fracture Point",year:2024,match:92,rating:"TV-MA",duration:"1h 55m",genres:"Action · Spy",desc:"An elite agent hunts a shadow network operating inside her own agency, unsure who—if anyone—to trust.",cast:"Yasmin Al-Rashid, Darius Cole, Kim Min",tags:"Action, Spy, Suspense",bg:10},
+  {id:12,title:"The Pale Archive",year:2023,match:85,rating:"TV-14",duration:"S1 · 5 Eps",genres:"Horror · Historical",desc:"Archivists cataloguing a sealed Cold War bunker discover its documents were written by no one alive.",cast:"Nikolai Voss, Sara Bloom, Petra Jansen",tags:"Horror, Historical, Slow-burn",bg:11},
+];
+
+function CardImage({movie,width=180,height=100}){
+  return (
+    <div style={{
+      width,height,
+      background:COLORS[movie.bg],
+      display:'flex',alignItems:'flex-end',justifyContent:'flex-start',
+      padding:'8px',position:'relative',overflow:'hidden'
+    }}>
+      <div style={{
+        position:'absolute',top:0,left:0,right:0,bottom:0,
+        backgroundImage:`radial-gradient(ellipse at 30% 30%, rgba(255,255,255,.12) 0%, transparent 70%)`,
+      }}/>
+      <span style={{
+        fontSize:'10px',fontWeight:'900',color:'rgba(255,255,255,.9)',
+        textShadow:'1px 1px 3px rgba(0,0,0,.8)',lineHeight:1.2,zIndex:1,
+        maxWidth:'90%',overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'
+      }}>{movie.title}</span>
+    </div>
+  );
+}
+
+function HeroBG({movie}){
+  return (
+    <div style={{
+      position:'absolute',inset:0,
+      background:COLORS[movie.bg],
+    }}>
+      <div style={{
+        position:'absolute',inset:0,
+        backgroundImage:`radial-gradient(ellipse at 60% 30%, rgba(255,255,255,.08) 0%, transparent 60%)`,
+      }}/>
+    </div>
+  );
+}
+
+function MovieCard({movie,onSelect,rank}){
+  return (
+    <div className={`card${rank?' topten':''}`} onClick={()=>onSelect(movie)}>
+      <div className="card-img">
+        <CardImage movie={movie} width={rank?200:180} height={rank?110:100}/>
+      </div>
+      {rank && <div className="topten-num">{rank}</div>}
+      <div className="card-overlay">
+        <div className="card-actions">
+          <button className="card-btn play">▶</button>
+          <button className="card-btn">+</button>
+          <button className="card-btn">👍</button>
+          <button className="card-btn" style={{marginLeft:'auto'}}>⌄</button>
+        </div>
+        <div className="card-title">{movie.title}</div>
+        <div className="card-info">
+          <span className="card-match">{movie.match}% Match</span>
+          <span className="card-genres">{movie.genres}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Row({title,movies,onSelect,topten}){
+  const ref=useRef(null);
+  const scroll=(dir)=>{ref.current.scrollBy({left:dir*360,behavior:'smooth'})};
+  return (
+    <div className={`row${topten?' topten':''}`}>
+      <div className="row-title">{title}<span>Explore All</span></div>
+      <div className="slider-wrap">
+        <button className="slide-btn left" onClick={()=>scroll(-1)}>‹</button>
+        <div className="slider" ref={ref}>
+          {movies.map((m,i)=><MovieCard key={m.id} movie={m} onSelect={onSelect} rank={topten?i+1:null}/>)}
+        </div>
+        <button className="slide-btn right" onClick={()=>scroll(1)}>›</button>
+      </div>
+    </div>
+  );
+}
+
+function Modal({movie,onClose}){
+  useEffect(()=>{
+    const h=(e)=>{if(e.key==='Escape')onClose()};
+    window.addEventListener('keydown',h);
+    return()=>window.removeEventListener('keydown',h);
+  },[]);
+  return (
+    <div className="modal-overlay" onClick={e=>{if(e.target===e.currentTarget)onClose()}}>
+      <div className="modal">
+        <button className="modal-close" onClick={onClose}>✕</button>
+        <div className="modal-hero" style={{background:COLORS[movie.bg]}}>
+          <div style={{
+            position:'absolute',inset:0,
+            backgroundImage:`radial-gradient(ellipse at 60% 30%, rgba(255,255,255,.1) 0%, transparent 60%)`,
+            borderRadius:'8px 8px 0 0'
+          }}/>
+          <div style={{position:'absolute',inset:0,background:'linear-gradient(to top,#181818 0%,transparent 55%)',borderRadius:'8px 8px 0 0'}}/>
+          <div className="modal-hero-content">
+            <div className="modal-title">{movie.title}</div>
+            <div className="modal-btns">
+              <button className="btn-play"><span>▶</span> Play</button>
+              <button className="btn-info"><span>+</span> My List</button>
+              <button className="btn-info">👍</button>
+            </div>
+          </div>
+        </div>
+        <div className="modal-body">
+          <div className="modal-stats">
+            <span className="modal-match">{movie.match}% Match</span>
+            <span className="modal-year">{movie.year}</span>
+            <span className="modal-dur">{movie.duration}</span>
+            <span className="modal-hd">HD</span>
+          </div>
+          <p className="modal-desc">{movie.desc}</p>
+          <div className="modal-cast"><span>{movie.cast}</span></div>
+          <div className="modal-tags">Genres: <span>{movie.tags}</span></div>
+          <div style={{marginTop:16}}>
+            <div style={{fontSize:15,fontWeight:700,marginBottom:12,color:'#e5e5e5'}}>More Like This</div>
+            <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+              {MOVIES.filter(m=>m.id!==movie.id).slice(0,6).map(m=>(
+                <div key={m.id} style={{cursor:'pointer',borderRadius:4,overflow:'hidden'}} title={m.title} onClick={()=>onClose()}>
+                  <CardImage movie={m} width={140} height={78}/>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function App(){
+  const [heroIdx,setHeroIdx]=useState(0);
+  const [selected,setSelected]=useState(null);
+  const [scrolled,setScrolled]=useState(false);
+  const [activeNav,setActiveNav]=useState('Home');
+  const hero=MOVIES[heroIdx];
+
+  useEffect(()=>{
+    const h=()=>setScrolled(window.scrollY>60);
+    window.addEventListener('scroll',h);
+    return()=>window.removeEventListener('scroll',h);
+  },[]);
+
+  useEffect(()=>{
+    const t=setInterval(()=>setHeroIdx(i=>(i+1)%MOVIES.length),6000);
+    return()=>clearInterval(t);
+  },[]);
+
+  const trending=MOVIES.slice(0,6);
+  const newReleases=MOVIES.slice(2,9);
+  const myList=MOVIES.slice(4,10);
+  const topTen=[...MOVIES].sort((a,b)=>b.match-a.match).slice(0,8);
+  const scifi=MOVIES.filter(m=>m.genres.includes('Sci')||m.genres.includes('Fantasy'));
+  const thriller=MOVIES.filter(m=>m.genres.includes('Thriller')||m.genres.includes('Horror'));
+
+  return (
+    <div style={{minHeight:'100vh',background:'#141414'}}>
+      <nav className={`nav${scrolled?' scrolled':''}`}>
+        <div style={{display:'flex',alignItems:'center',gap:28}}>
+          <div className="nav-logo">STREAMFLIX</div>
+          <div className="nav-links">
+            {['Home','TV Shows','Movies','New & Popular','My List'].map(l=>(
+              <span key={l} style={{color:activeNav===l?'#fff':'#e5e5e5',fontWeight:activeNav===l?700:400}} onClick={()=>setActiveNav(l)}>{l}</span>
+            ))}
+          </div>
+        </div>
+        <div className="nav-right">
+          <span className="nav-icon">🔍</span>
+          <span className="nav-icon">🔔</span>
+          <div className="nav-avatar">U</div>
+        </div>
+      </nav>
+
+      <div className="hero">
+        <HeroBG movie={hero}/>
+        <div className="hero-bg"/>
+        <div className="hero-content">
+          <div className="hero-badge">🔴 NOW TRENDING</div>
+          <div className="hero-title">{hero.title}</div>
+          <div className="hero-meta">
+            <span className="hero-match">{hero.match}% Match</span>
+            <span className="hero-year">{hero.year}</span>
+            <span className="hero-rating-badge">{hero.rating}</span>
+            <span className="hero-duration">{hero.duration}</span>
+          </div>
+          <p className="hero-desc">{hero.desc}</p>
+          <div className="hero-buttons">
+            <button className="btn-play" onClick={()=>setSelected(hero)}>▶ Play</button>
+            <button className="btn-info" onClick={()=>setSelected(hero)}>ℹ More Info</button>
+          </div>
+        </div>
+      </div>
+
+      <div className="content">
+        <Row title="🔥 Trending Now" movies={trending} onSelect={setSelected}/>
+        <Row title="🏆 Top 10 in Your Country" movies={topTen} onSelect={setSelected} topten/>
+        <Row title="🆕 New Releases" movies={newReleases} onSelect={setSelected}/>
+        <Row title="📋 My List" movies={myList} onSelect={setSelected}/>
+        <Row title="🚀 Sci-Fi & Fantasy" movies={scifi} onSelect={setSelected}/>
+        <Row title="🎭 Thrillers & Horror" movies={thriller} onSelect={setSelected}/>
+      </div>
+
+      <footer>
+        <div className="footer-links">
+          {['FAQ','Help Centre','Account','Media Centre','Investor Relations','Jobs','Terms of Use','Privacy','Contact Us'].map(l=>(
+            <span key={l}>{l}</span>
+          ))}
+        </div>
+        <p>© 2024 Streamflix. All rights reserved.</p>
+      </footer>
+
+      {selected && <Modal movie={selected} onClose={()=>setSelected(null)}/>}
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>
